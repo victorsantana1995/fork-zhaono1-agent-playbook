@@ -46,9 +46,9 @@ function upsertCodexBlock(content, values) {
   const cleaned = removeCodexBlock(content);
   const block = [
     BLOCK_START,
-    "[agent_playbook]",
-    `version = "${values.version}"`,
-    `installed_at = "${values.installed_at}"`,
+    "# [agent_playbook]",
+    `# version = "${values.version}"`,
+    `# installed_at = "${values.installed_at}"`,
     BLOCK_END,
   ].join("\n");
   return `${cleaned ? `${cleaned}\n\n` : ""}${block}\n`;

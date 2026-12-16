@@ -86,7 +86,7 @@ test("doctor reports healthy when hooks and config are present", () => {
   fs.mkdirSync(codexDir, { recursive: true });
   fs.writeFileSync(
     path.join(codexDir, "config.toml"),
-    "[agent_playbook]\nversion = \"0.1.0\"\ninstalled_at = \"2026-01-01T00:00:00Z\"\n",
+    "# BEGIN agent-playbook\n# [agent_playbook]\n# version = \"0.1.0\"\n# installed_at = \"2026-01-01T00:00:00Z\"\n# END agent-playbook\n",
     "utf8"
   );
 
