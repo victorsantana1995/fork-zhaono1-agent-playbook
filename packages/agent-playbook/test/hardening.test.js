@@ -209,6 +209,8 @@ test("Codex metadata block round-trips without orphaning keys into another table
   const installed = fs.readFileSync(configPath, "utf8");
   assert.match(installed, /# BEGIN agent-playbook/);
   assert.match(installed, /# END agent-playbook/);
+  assert.match(installed, /^# \[agent_playbook\]$/m);
+  assert.doesNotMatch(installed, /^(?:\[agent_playbook\]|version\s*=|installed_at\s*=)/m);
   assert.doesNotMatch(installed, /version = "old"|installed_at = "old"/);
   assert.match(installed, /\[alpha\]\nx = 1/);
   assert.match(installed, /\[beta\]\ny = 2/);
@@ -220,7 +222,7 @@ test("Codex metadata block round-trips without orphaning keys into another table
   assert.match(uninstalled, /\[beta\]\ny = 2/);
 });
 
-test("Codex metadata cleanup preserves following array tables", () => {
+test("Codex repair migrates legacy metadata and preserves following array tables", () => {
   const root = makeTempDir();
   const env = makeHostEnv(root);
   const configPath = path.join(root, "codex", "config.toml");
@@ -232,6 +234,9 @@ test("Codex metadata cleanup preserves following array tables", () => {
       'version = "old"',
       'installed_at = "old"',
       "",
+      "[computer_use.windows.always_allowed_app_ids]",
+      '"sample.exe" = true',
+      "",
       "[[mcp_servers]]",
       'name = "filesystem"',
       'command = "example-server"',
@@ -240,17 +245,24 @@ test("Codex metadata cleanup preserves following array tables", () => {
     "utf8"
   );
 
-  assert.strictEqual(run(["init", "--repo", repoRoot, "--no-hooks"], env).status, 0);
+  assert.strictEqual(run(["repair", "--repo", repoRoot, "--no-hooks"], env).status, 0);
   const installed = fs.readFileSync(configPath, "utf8");
+  assert.match(installed, /^# \[agent_playbook\]$/m);
+  assert.doesNotMatch(installed, /^\[agent_playbook\]$/m);
   assert.match(installed, /\[\[mcp_servers\]\]/);
   assert.match(installed, /name = "filesystem"/);
   assert.match(installed, /command = "example-server"/);
+  assert.match(installed, /\[computer_use\.windows\.always_allowed_app_ids\]\n"sample\.exe" = true/);
+
+  assert.strictEqual(run(["repair", "--repo", repoRoot, "--no-hooks"], env).status, 0);
+  assert.strictEqual(fs.readFileSync(configPath, "utf8"), installed);
 
   assert.strictEqual(run(["uninstall", "--repo", repoRoot], env).status, 0);
   const uninstalled = fs.readFileSync(configPath, "utf8");
   assert.match(uninstalled, /\[\[mcp_servers\]\]/);
   assert.match(uninstalled, /name = "filesystem"/);
   assert.match(uninstalled, /command = "example-server"/);
+  assert.match(uninstalled, /\[computer_use\.windows\.always_allowed_app_ids\]\n"sample\.exe" = true/);
 });
 
 test("malformed Codex markers stop init before any skill mutation", () => {

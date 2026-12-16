@@ -3372,7 +3372,7 @@ function hasCodexBlock(configPath) {
     return false;
   }
   const content = fs.readFileSync(configPath, "utf8");
-  return /^\[agent_playbook\]/m.test(content);
+  return /^# \[agent_playbook\]\r?$/m.test(content);
 }
 
 function isCodexConfigReadable(configPath) {
